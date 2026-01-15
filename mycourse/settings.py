@@ -7,6 +7,22 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 
+# --- [BỔ SUNG 1] MONITORING VỚI SENTRY ---
+import sentry_sdk
+from sentry_sdk.integrations.django import DjangoIntegration
+
+# Khởi tạo Sentry
+sentry_sdk.init(
+    # Lấy DSN từ file .env hoặc biến môi trường
+    dsn=os.environ.get('SENTRY_DSN', ''),
+    integrations=[DjangoIntegration()],
+    # Tỷ lệ mẫu: 1.0 = ghi nhận 100% lỗi
+    traces_sample_rate=1.0,
+    # Gửi kèm thông tin user (để biết ai gặp lỗi)
+    send_default_pii=True,
+)
+# -----------------------------------------
+
 # --------------------------------------------------
 # BASE DIR
 # --------------------------------------------------
@@ -46,8 +62,9 @@ CSRF_TRUSTED_ORIGINS = [
 # APPLICATIONS
 # --------------------------------------------------
 INSTALLED_APPS = [
-                      # MUST be before admin
+    # Third-party (Grappelli must be before admin if used, here implicitly via templates)
     
+    'django.contrib.admin', # Đã thêm lại admin mặc định (cần thiết)
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -186,3 +203,37 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 GRAPPELLI_ADMIN_TITLE = 'Học Lập Trình Admin'
 GRAPPELLI_ADMIN_HEADLINE = 'Học Lập Trình Admin'
 GRAPPELLI_ADMIN_URL = '/secret-admin/'
+
+# --------------------------------------------------
+# [BỔ SUNG 2] LOGGING CONFIGURATION
+# --------------------------------------------------
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        # Handler 1: Ghi lỗi ra file log trong thư mục project
+        'file': {
+            'level': 'ERROR',
+            'class': 'logging.FileHandler',
+            'filename': BASE_DIR / 'django_error.log',
+            'formatter': 'verbose',
+        },
+        # Handler 2: Hiện lỗi ra màn hình (cho debug local)
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['file', 'console'],
+            'level': 'ERROR',
+            'propagate': True,
+        },
+    },
+}
